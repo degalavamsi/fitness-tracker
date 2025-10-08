@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "builds": [
+    {
+      "src": "app.py",
+      "use": "@vercel/python"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/(.*)",
+      "dest": "app.py"
+    }
+  ],
+  "env": {
+    "MONGO_URI": "mongodb+srv://sai:Vamsi%4027@sai.hnhb1jk.mongodb.net/?retryWrites=true&w=majority&appName=sai",
+    "FLASK_ENV": "production"
+  }
+}

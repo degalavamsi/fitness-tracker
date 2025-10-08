@@ -1,0 +1,274 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block extra_head %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Weekly Activity Chart
+        const activityCtx = document.getElementById('weeklyActivityChart').getContext('2d');
+        const activityChart = new Chart(activityCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                datasets: [{
+                    label: 'Calories Burned',
+                    data: [320, 480, 250, 520, 390, 600, 320],
+                    backgroundColor: 'rgba(99, 102, 241, 0.8)',
+                    borderColor: 'rgba(99, 102, 241, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+        
+        // Nutrition Chart
+        const nutritionCtx = document.getElementById('nutritionChart').getContext('2d');
+        const nutritionChart = new Chart(nutritionCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Protein', 'Carbs', 'Fats'],
+                datasets: [{
+                    data: [{{ daily_protein|default(30) }}, {{ daily_carbs|default(50) }}, {{ daily_fats|default(20) }}],
+                    backgroundColor: [
+                        'rgba(99, 102, 241, 0.8)',
+                        'rgba(168, 85, 247, 0.8)',
+                        'rgba(236, 72, 153, 0.8)'
+                    ],
+                    borderColor: [
+                        'rgba(99, 102, 241, 1)',
+                        'rgba(168, 85, 247, 1)',
+                        'rgba(236, 72, 153, 1)'
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}
+
+{% block content %}
+<div class="bg-gray-50 py-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="mb-8">
+            <h1 class="text-2xl font-bold text-gray-900 fade-in">Welcome back, {{ user.name }}!</h1>
+            <p class="text-gray-600">Here's your fitness summary for today</p>
+        </div>
+        
+        <!-- Stats Overview -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <!-- BMI Card -->
+            <div class="bg-white rounded-lg shadow-md p-6 transform transition duration-500 hover:shadow-lg slide-in">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-medium text-gray-900">BMI</h3>
+                    <span class="h-10 w-10 rounded-full bg-indigo-100 flex items-center justify-center">
+                        <i class="fas fa-weight text-indigo-600"></i>
+                    </span>
+                </div>
+                <div class="flex items-end">
+                    <p class="text-3xl font-bold text-gray-900">{{ bmi }}</p>
+                    <p class="ml-2 text-sm text-gray-500 mb-1">kg/m²</p>
+                </div>
+                <p class="text-sm mt-2 {% if bmi_category == 'Normal' %}text-green-600{% elif bmi_category == 'Underweight' %}text-yellow-600{% else %}text-red-600{% endif %}">
+                    {{ bmi_category }}
+                </p>
+                <div class="mt-4 h-2 bg-gray-200 rounded-full">
+                    <div class="h-2 rounded-full {% if bmi_category == 'Normal' %}bg-green-500{% elif bmi_category == 'Underweight' %}bg-yellow-500{% else %}bg-red-500{% endif %}" style="width: {% if bmi < 15 %}10%{% elif bmi < 18.5 %}25%{% elif bmi < 25 %}50%{% elif bmi < 30 %}75%{% else %}90%{% endif %}"></div>
+                </div>
+                <div class="flex justify-between mt-1 text-xs text-gray-500">
+                    <span>Underweight</span>
+                    <span>Normal</span>
+                    <span>Overweight</span>
+                </div>
+            </div>
+            
+            <!-- Calories Card -->
+            <div class="bg-white rounded-lg shadow-md p-6 transform transition duration-500 hover:shadow-lg slide-in">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-medium text-gray-900">Calories</h3>
+                    <span class="h-10 w-10 rounded-full bg-purple-100 flex items-center justify-center">
+                        <i class="fas fa-fire text-purple-600"></i>
+                    </span>
+                </div>
+                <div class="flex items-baseline">
+                    <p class="text-3xl font-bold text-gray-900">{{ calories_consumed|default(0) }}</p>
+                    <p class="ml-2 text-sm text-gray-500">consumed</p>
+                </div>
+                <div class="flex items-baseline mt-2">
+                    <p class="text-xl font-bold text-green-600">{{ calories_burned|default(0) }}</p>
+                    <p class="ml-2 text-sm text-gray-500">burned</p>
+                </div>
+                <div class="mt-4 h-2 bg-gray-200 rounded-full">
+                    <div class="h-2 bg-purple-500 rounded-full" style="width: {{ (calories_consumed|default(0) / 2000) * 100 }}%"></div>
+                </div>
+                <div class="flex justify-between mt-1 text-xs text-gray-500">
+                    <span>0</span>
+                    <span>Daily Goal: 2000 cal</span>
+                </div>
+            </div>
+            
+            <!-- Workouts Card -->
+            <div class="bg-white rounded-lg shadow-md p-6 transform transition duration-500 hover:shadow-lg slide-in">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-medium text-gray-900">Workouts</h3>
+                    <span class="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center">
+                        <i class="fas fa-dumbbell text-blue-600"></i>
+                    </span>
+                </div>
+                <div class="flex items-baseline">
+                    <p class="text-3xl font-bold text-gray-900">{{ workouts|length }}</p>
+                    <p class="ml-2 text-sm text-gray-500">this week</p>
+                </div>
+                <p class="text-sm mt-2 text-gray-600">
+                    {% if workouts|length > 0 %}
+                        Last workout: {{ workouts[0].exercise_name }}
+                    {% else %}
+                        No recent workouts
+                    {% endif %}
+                </p>
+                <div class="mt-4">
+                    <a href="{{ url_for('workout') }}" class="text-blue-600 hover:text-blue-800 text-sm font-medium flex items-center">
+                        <span>Log a workout</span>
+                        <i class="fas fa-arrow-right ml-1"></i>
+                    </a>
+                </div>
+            </div>
+            
+            <!-- Meals Card -->
+            <div class="bg-white rounded-lg shadow-md p-6 transform transition duration-500 hover:shadow-lg slide-in">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-medium text-gray-900">Meals</h3>
+                    <span class="h-10 w-10 rounded-full bg-pink-100 flex items-center justify-center">
+                        <i class="fas fa-utensils text-pink-600"></i>
+                    </span>
+                </div>
+                <div class="flex items-baseline">
+                    <p class="text-3xl font-bold text-gray-900">{{ meals|length }}</p>
+                    <p class="ml-2 text-sm text-gray-500">today</p>
+                </div>
+                <p class="text-sm mt-2 text-gray-600">
+                    {% if meals|length > 0 %}
+                        Last meal: {{ meals[0].meal_name }}
+                    {% else %}
+                        No meals logged today
+                    {% endif %}
+                </p>
+                <div class="mt-4">
+                    <a href="{{ url_for('diet') }}" class="text-pink-600 hover:text-pink-800 text-sm font-medium flex items-center">
+                        <span>Log a meal</span>
+                        <i class="fas fa-arrow-right ml-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Charts Section -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+            <!-- Weekly Activity Chart -->
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h3 class="text-lg font-medium text-gray-900 mb-4">Weekly Activity</h3>
+                <div class="h-64">
+                    <canvas id="weeklyActivityChart"></canvas>
+                </div>
+            </div>
+            
+            <!-- Nutrition Chart -->
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h3 class="text-lg font-medium text-gray-900 mb-4">Today's Nutrition</h3>
+                <div class="h-64">
+                    <canvas id="nutritionChart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Recent Activities Section -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Recent Workouts -->
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-medium text-gray-900">Recent Workouts</h3>
+                    <a href="{{ url_for('workout') }}" class="text-indigo-600 hover:text-indigo-800 text-sm font-medium">View all</a>
+                </div>
+                {% if workouts %}
+                    <div class="space-y-4">
+                        {% for workout in workouts %}
+                            <div class="flex items-center p-3 bg-gray-50 rounded-lg">
+                                <div class="h-10 w-10 rounded-full bg-indigo-100 flex items-center justify-center mr-4">
+                                    <i class="fas fa-running text-indigo-600"></i>
+                                </div>
+                                <div class="flex-1">
+                                    <h4 class="text-sm font-medium text-gray-900">{{ workout.exercise_name }}</h4>
+                                    <p class="text-xs text-gray-500">{{ workout.sets }} sets × {{ workout.reps }} reps • {{ workout.duration }} min</p>
+                                </div>
+                                <div class="text-right">
+                                    <p class="text-sm font-medium text-gray-900">{{ workout.calories_burned }} cal</p>
+                                    <p class="text-xs text-gray-500">{{ workout.date }}</p>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-8">
+                        <i class="fas fa-dumbbell text-gray-300 text-4xl mb-2"></i>
+                        <p class="text-gray-500">No workouts logged yet</p>
+                        <a href="{{ url_for('workout') }}" class="mt-2 inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700">
+                            Log your first workout
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+            
+            <!-- Recent Meals -->
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-medium text-gray-900">Recent Meals</h3>
+                    <a href="{{ url_for('diet') }}" class="text-indigo-600 hover:text-indigo-800 text-sm font-medium">View all</a>
+                </div>
+                {% if meals %}
+                    <div class="space-y-4">
+                        {% for meal in meals %}
+                            <div class="flex items-center p-3 bg-gray-50 rounded-lg">
+                                <div class="h-10 w-10 rounded-full bg-pink-100 flex items-center justify-center mr-4">
+                                    <i class="fas fa-utensils text-pink-600"></i>
+                                </div>
+                                <div class="flex-1">
+                                    <h4 class="text-sm font-medium text-gray-900">{{ meal.meal_name }}</h4>
+                                    <p class="text-xs text-gray-500">{{ meal.food_items }}</p>
+                                </div>
+                                <div class="text-right">
+                                    <p class="text-sm font-medium text-gray-900">{{ meal.calories }} cal</p>
+                                    <p class="text-xs text-gray-500">{{ meal.date }}</p>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-8">
+                        <i class="fas fa-utensils text-gray-300 text-4xl mb-2"></i>
+                        <p class="text-gray-500">No meals logged yet</p>
+                        <a href="{{ url_for('diet') }}" class="mt-2 inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700">
+                            Log your first meal
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
